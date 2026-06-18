@@ -71,3 +71,115 @@ Application running on http://localhost:3000
 
 [2J[3J[H[[90m1:36:17 a. m.[0m] File change detected. Starting incremental compilation...
 
+[2J[3J[H[[90m1:50:04 a. m.[0m] File change detected. Starting incremental compilation...
+
+[[90m1:50:05 a. m.[0m] Found 0 errors. Watching for file changes.
+
+[32m[Nest] 22488  - [39m18/06/2026, 1:50:06 a. m. [32m    LOG[39m [38;5;3m[NestFactory] [39m[32mStarting Nest application...[39m
+[32m[Nest] 22488  - [39m18/06/2026, 1:50:06 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mAppModule dependencies initialized[39m[38;5;3m +10ms[39m
+[32m[Nest] 22488  - [39m18/06/2026, 1:50:06 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mDatabaseModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 22488  - [39m18/06/2026, 1:50:06 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mTypeOrmModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 22488  - [39m18/06/2026, 1:50:06 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mConfigHostModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 22488  - [39m18/06/2026, 1:50:06 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mConfigModule dependencies initialized[39m[38;5;3m +1ms[39m
+[32m[Nest] 22488  - [39m18/06/2026, 1:50:06 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mConfigModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 22488  - [39m18/06/2026, 1:50:06 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mTypeOrmCoreModule dependencies initialized[39m[38;5;3m +61ms[39m
+[32m[Nest] 22488  - [39m18/06/2026, 1:50:06 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mProductsModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 22488  - [39m18/06/2026, 1:50:06 a. m. [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mProductsController {/products}:[39m[38;5;3m +4ms[39m
+[32m[Nest] 22488  - [39m18/06/2026, 1:50:06 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/products/:id/detail, GET} route[39m[38;5;3m +2ms[39m
+[32m[Nest] 22488  - [39m18/06/2026, 1:50:06 a. m. [32m    LOG[39m [38;5;3m[NestApplication] [39m[32mNest application successfully started[39m[38;5;3m +1ms[39m
+[31m[Nest] 22488  - [39m18/06/2026, 1:50:06 a. m. [31m  ERROR[39m [38;5;3m[NestApplication] [39m[31mError: listen EADDRINUSE: address already in use :::3000[39m[38;5;3m +2ms[39m
+node:net:2008
+    const ex = new UVExceptionWithHostPort(err, 'listen', address, port);
+               ^
+
+Error: listen EADDRINUSE: address already in use :::3000
+    at Server.setupListenHandle [as _listen2] (node:net:2008:16)
+    at listenInCluster (node:net:2065:12)
+    at Server.listen (node:net:2170:7)
+    at ExpressAdapter.listen (C:\Users\Leonardo\Work\projects\db-performance-toolkit\node_modules\@nestjs\platform-express\adapters\express-adapter.js:95:32)
+    at C:\Users\Leonardo\Work\projects\db-performance-toolkit\node_modules\@nestjs\core\nest-application.js:183:30
+    at new Promise (<anonymous>)
+    at NestApplication.listen (C:\Users\Leonardo\Work\projects\db-performance-toolkit\node_modules\@nestjs\core\nest-application.js:173:16)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async bootstrap (C:\Users\Leonardo\Work\projects\db-performance-toolkit\src\main.ts:8:3) {
+  code: 'EADDRINUSE',
+  errno: -4091,
+  syscall: 'listen',
+  address: '::',
+  port: 3000
+}
+
+Node.js v24.16.0
+[2J[3J[H[[90m1:54:08 a. m.[0m] File change detected. Starting incremental compilation...
+
+[[90m1:54:08 a. m.[0m] Found 0 errors. Watching for file changes.
+
+[2J[3J[H[[90m1:54:09 a. m.[0m] File change detected. Starting incremental compilation...
+
+[32m[Nest] 21660  - [39m18/06/2026, 1:54:09 a. m. [32m    LOG[39m [38;5;3m[NestFactory] [39m[32mStarting Nest application...[39m
+[32m[Nest] 21660  - [39m18/06/2026, 1:54:09 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mAppModule dependencies initialized[39m[38;5;3m +17ms[39m
+[32m[Nest] 21660  - [39m18/06/2026, 1:54:09 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mDatabaseModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 21660  - [39m18/06/2026, 1:54:09 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mTypeOrmModule dependencies initialized[39m[38;5;3m +1ms[39m
+[32m[Nest] 21660  - [39m18/06/2026, 1:54:09 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mConfigHostModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 21660  - [39m18/06/2026, 1:54:09 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mConfigModule dependencies initialized[39m[38;5;3m +1ms[39m
+[32m[Nest] 21660  - [39m18/06/2026, 1:54:09 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mConfigModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 21660  - [39m18/06/2026, 1:54:10 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mTypeOrmCoreModule dependencies initialized[39m[38;5;3m +96ms[39m
+[32m[Nest] 21660  - [39m18/06/2026, 1:54:10 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mProductsModule dependencies initialized[39m[38;5;3m +2ms[39m
+[32m[Nest] 21660  - [39m18/06/2026, 1:54:10 a. m. [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mProductsController {/products}:[39m[38;5;3m +6ms[39m
+[32m[Nest] 21660  - [39m18/06/2026, 1:54:10 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/products/:id/detail, GET} route[39m[38;5;3m +3ms[39m
+[32m[Nest] 21660  - [39m18/06/2026, 1:54:10 a. m. [32m    LOG[39m [38;5;3m[NestApplication] [39m[32mNest application successfully started[39m[38;5;3m +1ms[39m
+Application running on http://localhost:3000
+[[90m1:54:10 a. m.[0m] Found 0 errors. Watching for file changes.
+
+[32m[Nest] 24820  - [39m18/06/2026, 1:54:11 a. m. [32m    LOG[39m [38;5;3m[NestFactory] [39m[32mStarting Nest application...[39m
+[32m[Nest] 24820  - [39m18/06/2026, 1:54:11 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mAppModule dependencies initialized[39m[38;5;3m +11ms[39m
+[32m[Nest] 24820  - [39m18/06/2026, 1:54:11 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mDatabaseModule dependencies initialized[39m[38;5;3m +1ms[39m
+[32m[Nest] 24820  - [39m18/06/2026, 1:54:11 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mTypeOrmModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 24820  - [39m18/06/2026, 1:54:11 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mConfigHostModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 24820  - [39m18/06/2026, 1:54:11 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mConfigModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 24820  - [39m18/06/2026, 1:54:11 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mConfigModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 24820  - [39m18/06/2026, 1:54:11 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mTypeOrmCoreModule dependencies initialized[39m[38;5;3m +66ms[39m
+[32m[Nest] 24820  - [39m18/06/2026, 1:54:11 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mProductsModule dependencies initialized[39m[38;5;3m +1ms[39m
+[32m[Nest] 24820  - [39m18/06/2026, 1:54:11 a. m. [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mProductsController {/products}:[39m[38;5;3m +4ms[39m
+[32m[Nest] 24820  - [39m18/06/2026, 1:54:11 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/products/:id/detail, GET} route[39m[38;5;3m +2ms[39m
+[32m[Nest] 24820  - [39m18/06/2026, 1:54:11 a. m. [32m    LOG[39m [38;5;3m[NestApplication] [39m[32mNest application successfully started[39m[38;5;3m +1ms[39m
+[31m[Nest] 24820  - [39m18/06/2026, 1:54:11 a. m. [31m  ERROR[39m [38;5;3m[NestApplication] [39m[31mError: listen EADDRINUSE: address already in use :::3000[39m[38;5;3m +3ms[39m
+node:net:2008
+    const ex = new UVExceptionWithHostPort(err, 'listen', address, port);
+               ^
+
+Error: listen EADDRINUSE: address already in use :::3000
+    at Server.setupListenHandle [as _listen2] (node:net:2008:16)
+    at listenInCluster (node:net:2065:12)
+    at Server.listen (node:net:2170:7)
+    at ExpressAdapter.listen (C:\Users\Leonardo\Work\projects\db-performance-toolkit\node_modules\@nestjs\platform-express\adapters\express-adapter.js:95:32)
+    at C:\Users\Leonardo\Work\projects\db-performance-toolkit\node_modules\@nestjs\core\nest-application.js:183:30
+    at new Promise (<anonymous>)
+    at NestApplication.listen (C:\Users\Leonardo\Work\projects\db-performance-toolkit\node_modules\@nestjs\core\nest-application.js:173:16)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async bootstrap (C:\Users\Leonardo\Work\projects\db-performance-toolkit\src\main.ts:8:3) {
+  code: 'EADDRINUSE',
+  errno: -4091,
+  syscall: 'listen',
+  address: '::',
+  port: 3000
+}
+
+Node.js v24.16.0
+[2J[3J[H[[90m2:13:32 a. m.[0m] File change detected. Starting incremental compilation...
+
+[[90m2:13:33 a. m.[0m] Found 0 errors. Watching for file changes.
+
+[32m[Nest] 5108  - [39m18/06/2026, 2:13:34 a. m. [32m    LOG[39m [38;5;3m[NestFactory] [39m[32mStarting Nest application...[39m
+[32m[Nest] 5108  - [39m18/06/2026, 2:13:34 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mAppModule dependencies initialized[39m[38;5;3m +13ms[39m
+[32m[Nest] 5108  - [39m18/06/2026, 2:13:34 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mDatabaseModule dependencies initialized[39m[38;5;3m +1ms[39m
+[32m[Nest] 5108  - [39m18/06/2026, 2:13:34 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mTypeOrmModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 5108  - [39m18/06/2026, 2:13:34 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mConfigHostModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 5108  - [39m18/06/2026, 2:13:34 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mConfigModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 5108  - [39m18/06/2026, 2:13:34 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mConfigModule dependencies initialized[39m[38;5;3m +0ms[39m
+[32m[Nest] 5108  - [39m18/06/2026, 2:13:34 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mTypeOrmCoreModule dependencies initialized[39m[38;5;3m +72ms[39m
+[32m[Nest] 5108  - [39m18/06/2026, 2:13:34 a. m. [32m    LOG[39m [38;5;3m[InstanceLoader] [39m[32mProductsModule dependencies initialized[39m[38;5;3m +1ms[39m
+[32m[Nest] 5108  - [39m18/06/2026, 2:13:34 a. m. [32m    LOG[39m [38;5;3m[RoutesResolver] [39m[32mProductsController {/products}:[39m[38;5;3m +3ms[39m
+[32m[Nest] 5108  - [39m18/06/2026, 2:13:34 a. m. [32m    LOG[39m [38;5;3m[RouterExplorer] [39m[32mMapped {/products/:id/detail, GET} route[39m[38;5;3m +3ms[39m
+[32m[Nest] 5108  - [39m18/06/2026, 2:13:34 a. m. [32m    LOG[39m [38;5;3m[NestApplication] [39m[32mNest application successfully started[39m[38;5;3m +1ms[39m
+Application running on http://localhost:3000
