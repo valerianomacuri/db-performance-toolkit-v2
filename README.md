@@ -65,8 +65,8 @@ WHERE p.id = $1
 
 | Comando | Qué hace |
 |---|---|
-| `npm run db:explain -- --name=<etiqueta>` | `EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT)` sobre la query del endpoint → guarda en `benchmarks/<etiqueta>.txt` |
-| `npm run benchmark -- --label=<etiqueta>` | 30 requests secuenciales, reporta min / mean / p50 / p95 / p99 |
+| `npm run db:explain -- --name=<etiqueta>` | `EXPLAIN (ANALYZE, FORMAT JSON, VERBOSE, BUFFERS)` sobre la query del endpoint → guarda en `benchmarks/<etiqueta>.json` (pegable en pev2 / explain.depesz.com) |
+| `npm run benchmark -- --label=<etiqueta>` | 30 requests secuenciales, reporta min / mean / p50 / p95 / p99 → guarda en `benchmarks/<etiqueta>.md` |
 | `npm run benchmark -- --label=X --requests=100` | N requests configurable |
 | `npm run benchmark -- --label=X --concurrent=10` | N requests en paralelo (carga concurrente) |
 | `npm run db:stats` | Top 10 queries por `mean_exec_time` desde `pg_stat_statements` |
@@ -74,7 +74,7 @@ WHERE p.id = $1
 | `npm run db:cache-clear` | Cache fría: reinicia el contenedor y vacía `shared_buffers` |
 | `npm run db:cache-clear -- --mode=warm` | Cache caliente: pre-carga todas las tablas en `shared_buffers` con `pg_prewarm` |
 
-Los archivos de EXPLAIN se acumulan en `benchmarks/` — no se sobreescriben si usas etiquetas distintas.
+Los archivos JSON del explain y los markdown del benchmark se acumulan en `benchmarks/` — no se sobreescriben si usas etiquetas distintas.
 
 ---
 
@@ -202,7 +202,7 @@ Estado inicial: 5 subqueries correlacionadas, ningún índice en las FK.
 - Buffers leídos: 12 358 páginas · Execution Time: 76 ms
 - Benchmark: p50 ≈ **88 ms**, p99 ≈ **170 ms**
 
-Archivo de referencia: `benchmarks/baseline.txt`
+Archivo de referencia: `benchmarks/baseline.json`
 
 ---
 
@@ -279,8 +279,9 @@ npm run db:stats
 
 ```
 db-performance-toolkit/
-├── benchmarks/              ← resultados de EXPLAIN guardados aquí
-│   └── baseline.txt
+├── benchmarks/              ← resultados de EXPLAIN y benchmark guardados aquí
+│   ├── baseline.json        ← plan de ejecución (pegable en pev2)
+│   └── baseline.md          ← stats del benchmark
 ├── docker-compose.yml
 ├── .env                     ← variables locales (DB_*, SCALE, APP_PORT)
 ├── data-source.ts           ← DataSource para TypeORM CLI
@@ -297,8 +298,8 @@ db-performance-toolkit/
 │   │   └── products.service.ts  ← aquí vive la query baseline
 │   ├── scripts/
 │   │   ├── seed.ts          ← genera datos con generate_series + distribución sesgada
-│   │   ├── explain.ts       ← EXPLAIN ANALYZE BUFFERS → benchmarks/<name>.txt
-│   │   ├── benchmark.ts     ← p50/p95/p99 vía HTTP, secuencial o concurrente
+│   │   ├── explain.ts       ← EXPLAIN ANALYZE FORMAT JSON → benchmarks/<name>.json
+│   │   ├── benchmark.ts     ← p50/p95/p99 vía HTTP, secuencial o concurrente → benchmarks/<label>.md
 │   │   ├── stats.ts         ← consulta pg_stat_statements
 │   │   └── cache-clear.ts   ← cold cache (docker restart) / warm cache (pg_prewarm)
 │   ├── app.module.ts

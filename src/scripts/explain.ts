@@ -17,7 +17,7 @@ const TOP_1_PCT = Math.max(1, Math.floor(PRODUCTS * 0.01));
 const productId = 1 + Math.floor(Math.random() * TOP_1_PCT);
 
 const EXPLAIN_QUERY = `
-EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT)
+EXPLAIN (ANALYZE, FORMAT JSON, VERBOSE, BUFFERS)
 SELECT
   p.id,
   p.name,
@@ -43,23 +43,22 @@ async function run() {
   await client.connect();
 
   const result = await client.query(EXPLAIN_QUERY, [productId]);
-  const lines: string[] = result.rows.map((r: any) => r["QUERY PLAN"]);
-  const plan = lines.join("\n");
+  const planJson = result.rows[0]["QUERY PLAN"];
 
   await client.end();
 
   const timestamp = new Date().toISOString();
-  const header = `=== explain run: ${name} | ${timestamp} | product_id=${productId} ===\n\n`;
-  const output = header + plan + "\n";
+  const planOutput = JSON.stringify(planJson, null, 2);
 
   // Ensure benchmarks/ dir exists
   const benchmarksDir = path.resolve(process.cwd(), "benchmarks");
   if (!fs.existsSync(benchmarksDir)) fs.mkdirSync(benchmarksDir, { recursive: true });
 
-  const filePath = path.join(benchmarksDir, `${name}.txt`);
-  fs.writeFileSync(filePath, output, "utf8");
+  const filePath = path.join(benchmarksDir, `${name}.json`);
+  fs.writeFileSync(filePath, planOutput, "utf8");
 
-  console.log(output);
+  console.log(`=== explain run: ${name} | ${timestamp} | product_id=${productId} ===\n`);
+  console.log(planOutput);
   console.log(`\nSaved to: ${filePath}`);
 }
 

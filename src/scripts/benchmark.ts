@@ -1,3 +1,5 @@
+import * as fs from "fs";
+import * as path from "path";
 import * as dotenv from "dotenv";
 
 dotenv.config();
@@ -87,16 +89,46 @@ async function run() {
   timings.sort((a, b) => a - b);
   const mean = timings.reduce((a, b) => a + b, 0) / timings.length;
 
+  const stats = {
+    min:  timings[0],
+    mean,
+    p50:  percentile(timings, 50),
+    p95:  percentile(timings, 95),
+    p99:  percentile(timings, 99),
+    max:  timings[timings.length - 1],
+  };
+
   console.log(`\n── Results [${label}] ──────────────────────────────`);
   console.log(`  Successful requests : ${timings.length} / ${N}`);
   console.log(`  Failed requests     : ${errors.length}`);
-  console.log(`  min   : ${timings[0].toFixed(2)} ms`);
-  console.log(`  mean  : ${mean.toFixed(2)} ms`);
-  console.log(`  p50   : ${percentile(timings, 50).toFixed(2)} ms`);
-  console.log(`  p95   : ${percentile(timings, 95).toFixed(2)} ms`);
-  console.log(`  p99   : ${percentile(timings, 99).toFixed(2)} ms`);
-  console.log(`  max   : ${timings[timings.length - 1].toFixed(2)} ms`);
+  console.log(`  min   : ${stats.min.toFixed(2)} ms`);
+  console.log(`  mean  : ${stats.mean.toFixed(2)} ms`);
+  console.log(`  p50   : ${stats.p50.toFixed(2)} ms`);
+  console.log(`  p95   : ${stats.p95.toFixed(2)} ms`);
+  console.log(`  p99   : ${stats.p99.toFixed(2)} ms`);
+  console.log(`  max   : ${stats.max.toFixed(2)} ms`);
   console.log(`─────────────────────────────────────────────────────\n`);
+
+  const fmt = (ms: number) => `${ms.toFixed(1)}ms`;
+  const timestamp = new Date().toISOString();
+  const modeStr = CONCURRENT > 1 ? `concurrent=${CONCURRENT}` : "sequential";
+  const markdown = [
+    `# ${label}`,
+    ``,
+    `**Fecha:** ${timestamp} · **Requests:** ${N} · **Mode:** ${modeStr}`,
+    ``,
+    `| OK | Failed | min | mean | p50 | p95 | p99 | max |`,
+    `|----|--------|-----|------|-----|-----|-----|-----|`,
+    `| ${timings.length} | ${errors.length} | ${fmt(stats.min)} | ${fmt(stats.mean)} | ${fmt(stats.p50)} | ${fmt(stats.p95)} | ${fmt(stats.p99)} | ${fmt(stats.max)} |`,
+    ``,
+  ].join("\n");
+
+  const benchmarksDir = path.resolve(process.cwd(), "benchmarks");
+  if (!fs.existsSync(benchmarksDir)) fs.mkdirSync(benchmarksDir, { recursive: true });
+
+  const filePath = path.join(benchmarksDir, `${label}.md`);
+  fs.writeFileSync(filePath, markdown, "utf8");
+  console.log(`Saved to: ${filePath}`);
 }
 
 run().catch((err) => {
