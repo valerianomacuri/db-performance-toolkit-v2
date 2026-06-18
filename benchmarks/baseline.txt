@@ -1,0 +1,48 @@
+=== explain run: baseline | 2026-06-18T05:16:30.190Z | product_id=702 ===
+
+Index Scan using products_pkey on products p  (cost=0.29..186772.76 rows=1 width=100) (actual time=574.553..574.563 rows=1 loops=1)
+  Index Cond: (id = '702'::bigint)
+  Buffers: shared hit=33128 read=28644
+  SubPlan 1
+    ->  Aggregate  (cost=18870.03..18870.04 rows=1 width=8) (actual time=45.814..45.815 rows=1 loops=1)
+          Buffers: shared hit=6370
+          ->  Seq Scan on stocks s  (cost=0.00..18870.00 rows=11 width=4) (actual time=9.472..45.721 rows=13 loops=1)
+                Filter: (product_id = p.id)
+                Rows Removed by Filter: 999987
+                Buffers: shared hit=6370
+  SubPlan 2
+    ->  Aggregate  (cost=94348.84..94348.85 rows=1 width=8) (actual time=342.185..342.186 rows=1 loops=1)
+          Buffers: shared hit=3206 read=28642
+          ->  Seq Scan on order_items oi  (cost=0.00..94347.90 rows=377 width=0) (actual time=1.361..341.670 rows=3483 loops=1)
+                Filter: (product_id = p.id)
+                Rows Removed by Filter: 4996517
+                Buffers: shared hit=3206 read=28642
+  SubPlan 3
+    ->  Aggregate  (cost=18870.11..18870.12 rows=1 width=32) (actual time=39.746..39.747 rows=1 loops=1)
+          Buffers: shared hit=6370
+          ->  Seq Scan on reviews r  (cost=0.00..18870.00 rows=42 width=4) (actual time=0.098..39.663 rows=118 loops=1)
+                Filter: (product_id = p.id)
+                Rows Removed by Filter: 999882
+                Buffers: shared hit=6370
+  SubPlan 4
+    ->  Aggregate  (cost=18870.10..18870.11 rows=1 width=8) (actual time=32.397..32.398 rows=1 loops=1)
+          Buffers: shared hit=6370
+          ->  Seq Scan on reviews r_1  (cost=0.00..18870.00 rows=42 width=0) (actual time=0.052..32.346 rows=118 loops=1)
+                Filter: (product_id = p.id)
+                Rows Removed by Filter: 999882
+                Buffers: shared hit=6370
+  SubPlan 5
+    ->  Aggregate  (cost=35811.12..35811.13 rows=1 width=8) (actual time=82.179..82.179 rows=1 loops=1)
+          Buffers: shared hit=10811
+          ->  Seq Scan on favorites f  (cost=0.00..35811.00 rows=49 width=0) (actual time=0.802..82.099 rows=98 loops=1)
+                Filter: (product_id = p.id)
+                Rows Removed by Filter: 1999902
+                Buffers: shared hit=10811
+Planning:
+  Buffers: shared hit=165
+Planning Time: 1.261 ms
+JIT:
+  Functions: 36
+  Options: Inlining false, Optimization false, Expressions true, Deforming true
+  Timing: Generation 2.139 ms, Inlining 0.000 ms, Optimization 2.207 ms, Emission 29.198 ms, Total 33.544 ms
+Execution Time: 712.315 ms
