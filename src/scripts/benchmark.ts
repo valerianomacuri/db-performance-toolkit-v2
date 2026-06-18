@@ -8,20 +8,19 @@ function arg(prefix: string, fallback: string): string {
   return found ? found.split("=")[1] : fallback;
 }
 
-const N = parseInt(arg("--requests=", "30"), 10);
-const label = arg("--label=", "run");
+const N          = parseInt(arg("--requests=",   "30"), 10);
+const label      = arg("--label=", "run");
+const CONCURRENT = parseInt(arg("--concurrent=", "1"),  10);
 
-const SCALE = parseFloat(process.env.SCALE || "0.02");
+const SCALE    = parseFloat(process.env.SCALE || "0.50");
 const PRODUCTS = Math.floor(1_000_000 * SCALE);
-const TOP_1_PCT = Math.max(1, Math.floor(PRODUCTS * 0.01));
-const PORT = process.env.APP_PORT || "3000";
-const BASE_URL = `http://localhost:${PORT}`;
+const TOP_1PCT = Math.max(1, Math.floor(PRODUCTS * 0.01));
+const BASE_URL = `http://localhost:${process.env.APP_PORT || "3000"}`;
 
 function pickId(): number {
-  // 50% popular (top 1%), 50% random across all products
   return Math.random() < 0.5
-    ? 1 + Math.floor(Math.random() * TOP_1_PCT)
-    : 1 + Math.floor(Math.random() * PRODUCTS);
+    ? 1 + Math.floor(Math.random() * TOP_1PCT)    // popular (top 1%)
+    : 1 + Math.floor(Math.random() * PRODUCTS);   // random
 }
 
 function percentile(sorted: number[], p: number): number {
@@ -29,26 +28,54 @@ function percentile(sorted: number[], p: number): number {
   return sorted[Math.max(0, idx)];
 }
 
+type RequestResult = { ok: boolean; elapsed: number; id: number; err?: string };
+
+async function runRequest(): Promise<RequestResult> {
+  const id = pickId();
+  const start = performance.now();
+  try {
+    const res = await fetch(`${BASE_URL}/products/${id}/detail`);
+    await res.json();
+    return { ok: true, elapsed: performance.now() - start, id };
+  } catch (err) {
+    return { ok: false, elapsed: performance.now() - start, id, err: (err as Error).message };
+  }
+}
+
+function logResult(r: RequestResult, completed: number) {
+  if (r.ok) {
+    process.stdout.write(`  [${completed}/${N}] id=${r.id}  ${r.elapsed.toFixed(1)}ms\n`);
+  } else {
+    process.stdout.write(`  [${completed}/${N}] id=${r.id}  ERROR: ${r.err}\n`);
+  }
+}
+
 async function run() {
-  console.log(`\nBenchmark [${label}]  requests=${N}  mix=50% popular / 50% random`);
+  const modeLabel = CONCURRENT > 1 ? `concurrent=${CONCURRENT}` : "sequential";
+  console.log(`\nBenchmark [${label}]  requests=${N}  ${modeLabel}  mix=50% popular / 50% random`);
   console.log(`Hitting: ${BASE_URL}/products/:id/detail\n`);
 
   const timings: number[] = [];
-  const errors: number[] = [];
+  const errors:  number[] = [];
+  let completed = 0;
 
-  for (let i = 0; i < N; i++) {
-    const id = pickId();
-    const start = performance.now();
-    try {
-      const res = await fetch(`${BASE_URL}/products/${id}/detail`);
-      await res.json();
-      const elapsed = performance.now() - start;
-      timings.push(elapsed);
-      process.stdout.write(`  [${i + 1}/${N}] id=${id}  ${elapsed.toFixed(1)}ms\n`);
-    } catch (err) {
-      const elapsed = performance.now() - start;
-      errors.push(elapsed);
-      process.stdout.write(`  [${i + 1}/${N}] id=${id}  ERROR: ${(err as Error).message}\n`);
+  if (CONCURRENT === 1) {
+    for (let i = 0; i < N; i++) {
+      const r = await runRequest();
+      completed++;
+      logResult(r, completed);
+      (r.ok ? timings : errors).push(r.elapsed);
+    }
+  } else {
+    const batches = Math.ceil(N / CONCURRENT);
+    for (let b = 0; b < batches; b++) {
+      const batchSize = Math.min(CONCURRENT, N - b * CONCURRENT);
+      const results = await Promise.all(Array.from({ length: batchSize }, runRequest));
+      for (const r of results) {
+        completed++;
+        logResult(r, completed);
+        (r.ok ? timings : errors).push(r.elapsed);
+      }
     }
   }
 
@@ -58,7 +85,6 @@ async function run() {
   }
 
   timings.sort((a, b) => a - b);
-
   const mean = timings.reduce((a, b) => a + b, 0) / timings.length;
 
   console.log(`\n── Results [${label}] ──────────────────────────────`);

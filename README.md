@@ -25,7 +25,7 @@ npm install
 # 3. Crea el schema (5 tablas, solo PKs — sin índices en product_id)
 npm run migration:run
 
-# 4. Genera datos (~1.82 M filas con SCALE=0.02, tarda 30–90 s)
+# 4. Genera datos (~45.5 M filas con SCALE=0.50, tarda 20–40 min)
 npm run db:seed
 
 # 5. Levanta la app NestJS (terminal separada)
@@ -34,6 +34,9 @@ npm run start:dev
 # 6. Verifica el endpoint
 curl localhost:3000/products/1/detail
 ```
+
+> Después de cualquier cambio en `docker-compose.yml` ejecuta `docker compose restart postgres`
+> para recargar la configuración (el volumen de datos se conserva).
 
 ---
 
@@ -56,58 +59,97 @@ FROM products p
 WHERE p.id = $1
 ```
 
-Respuesta ejemplo:
-```json
-{
-  "id": "1", "name": "product-1-43b8acf0", "price": "551.10",
-  "stock": "7283", "total_sales": "3440",
-  "average_rating": "2.97", "total_reviews": "118", "total_favorites": "99"
-}
-```
-
 ---
 
 ## Comandos de medición
 
 | Comando | Qué hace |
 |---|---|
-| `npm run db:explain -- --name=<etiqueta>` | Corre `EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT)` sobre la query del endpoint y guarda el resultado en `benchmarks/<etiqueta>.txt` |
-| `npm run benchmark -- --label=<etiqueta>` | 30 requests HTTP secuenciales (mix 50% popular / 50% random), reporta min / mean / p50 / p95 / p99 |
-| `npm run benchmark -- --label=<etiqueta> --requests=100` | Igual pero con N requests configurable |
+| `npm run db:explain -- --name=<etiqueta>` | `EXPLAIN (ANALYZE, BUFFERS, FORMAT TEXT)` sobre la query del endpoint → guarda en `benchmarks/<etiqueta>.txt` |
+| `npm run benchmark -- --label=<etiqueta>` | 30 requests secuenciales, reporta min / mean / p50 / p95 / p99 |
+| `npm run benchmark -- --label=X --requests=100` | N requests configurable |
+| `npm run benchmark -- --label=X --concurrent=10` | N requests en paralelo (carga concurrente) |
+| `npm run db:stats` | Top 10 queries por `mean_exec_time` desde `pg_stat_statements` |
+| `npm run db:stats -- --reset` | Resetea contadores de stats; úsalo antes de empezar una fase para aislar su impacto |
+| `npm run db:cache-clear` | Cache fría: reinicia el contenedor y vacía `shared_buffers` |
+| `npm run db:cache-clear -- --mode=warm` | Cache caliente: pre-carga todas las tablas en `shared_buffers` con `pg_prewarm` |
 
-Los resultados se acumulan en `benchmarks/` — no se sobreescriben archivos anteriores si usas etiquetas distintas.
+Los archivos de EXPLAIN se acumulan en `benchmarks/` — no se sobreescriben si usas etiquetas distintas.
+
+---
+
+## Cache y estadísticas
+
+### ¿Por qué importa el estado del cache?
+
+Los valores de `Buffers: shared hit` y `shared read` en el EXPLAIN revelan si los datos
+vinieron de RAM o de disco:
+
+```
+Buffers: shared hit=6370              ← todo desde shared_buffers (RAM): caso warm
+Buffers: shared hit=42 read=6328     ← mayoría desde disco: caso cold, más realista
+```
+
+En producción, las queries populares siempre encuentran sus páginas en RAM (warm). Las
+queries sobre productos poco visitados leen desde disco (cold). El laboratorio puede
+reproducir ambos escenarios.
+
+### Ciclo de medición rigurosa
+
+```bash
+# Cold cache — mide el peor caso real (dato no cacheado)
+npm run db:cache-clear
+npm run db:explain -- --name=fase1-cold
+npm run benchmark  -- --label=fase1-cold --requests=50
+
+# Warm cache — mide el caso steady-state de un endpoint popular
+npm run db:cache-clear -- --mode=warm
+npm run db:explain -- --name=fase1-warm
+npm run benchmark  -- --label=fase1-warm --requests=50
+```
+
+### pg_stat_statements — estadísticas acumuladas
+
+A diferencia del EXPLAIN que mide una ejecución, `pg_stat_statements` acumula todas las
+ejecuciones y calcula `mean_exec_time`, `stddev_exec_time`, e I/O real agregado:
+
+```bash
+npm run db:stats -- --reset     # limpia contadores
+npm run benchmark -- --requests=200 --label=calentamiento
+npm run db:stats                # ahora ves el promedio real sobre 200 ejecuciones
+```
 
 ---
 
 ## Escalar los datos
 
-El seed usa la variable de entorno `SCALE` para ajustar el volumen. Valores de referencia:
+El seed usa la variable de entorno `SCALE` para ajustar el volumen. El seed es **idempotente**:
+trunca y regenera todo en cada ejecución.
 
 | `SCALE` | products | stocks | order_items | reviews | favorites | **Total** | Seed (aprox.) | Disco (aprox.) |
 |---|---|---|---|---|---|---|---|---|
-| `0.02` (default) | 20 K | 200 K | 1 M | 200 K | 400 K | **1.82 M** | 30–90 s | ~200 MB |
+| `0.02` | 20 K | 200 K | 1 M | 200 K | 400 K | **1.82 M** | 30–90 s | ~200 MB |
 | `0.05` | 50 K | 500 K | 2.5 M | 500 K | 1 M | **4.55 M** | 2–4 min | ~500 MB |
 | `0.10` | 100 K | 1 M | 5 M | 1 M | 2 M | **9.1 M** | 4–8 min | ~1 GB |
 | `0.25` | 250 K | 2.5 M | 12.5 M | 2.5 M | 5 M | **22.75 M** | 10–20 min | ~2.5 GB |
-| `0.50` | 500 K | 5 M | 25 M | 5 M | 10 M | **45.5 M** | 20–40 min | ~5 GB |
+| **`0.50`** ← default | **500 K** | **5 M** | **25 M** | **5 M** | **10 M** | **45.5 M** | 20–40 min | ~5 GB |
 | `1.00` | 1 M | 10 M | 50 M | 10 M | 20 M | **91 M** | 45–90 min | ~10 GB |
-
-### Cómo cambiar la escala
-
-El seed es **idempotente**: trunca y regenera todo en cada ejecución.
 
 ```bash
 # Linux / Mac
-SCALE=0.10 npm run db:seed
+SCALE=0.25 npm run db:seed
 
 # Windows PowerShell
-$env:SCALE="0.10"; npm run db:seed
+$env:SCALE="0.25"; npm run db:seed
 
 # Windows CMD
-set SCALE=0.10 && npm run db:seed
+set SCALE=0.25 && npm run db:seed
 ```
 
-> **Nota sobre el planner a distintas escalas:** A `SCALE=0.02` la tabla `order_items` cabe fácilmente en el buffer cache de PostgreSQL, lo que puede hacer que los Seq Scans parezcan "baratos" en tiempo real aunque el plan muestre muchas filas removidas. A partir de `SCALE=0.10` los datos exceden los buffers disponibles y el impacto en latencia se vuelve más pronunciado — es el punto más interesante para validar tus optimizaciones.
+> **Nota sobre el planner a distintas escalas:** A `SCALE=0.02` los datos de `order_items`
+> caben casi enteros en `shared_buffers` (256 MB), por lo que los Seq Scans parecen rápidos.
+> A partir de `SCALE=0.10` los datos superan los buffers y empiezas a ver `disk_read > 0`
+> en el EXPLAIN — ahí es donde el impacto de los índices y la reescritura se vuelve dramático.
 
 ---
 
@@ -126,21 +168,26 @@ docker exec -it db_lab_postgres psql -U labuser -d lab_db
 # Dentro de psql — ver estructura e índices de una tabla
 \d+ order_items
 
-# Ver índices existentes
-SELECT indexname, indexdef FROM pg_indexes WHERE tablename = 'order_items';
+# Ver índices existentes sobre product_id
+SELECT indexname, indexdef FROM pg_indexes
+WHERE tablename IN ('stocks','order_items','reviews','favorites');
 ```
 
 ---
 
 ## Guía de laboratorio
 
-El ciclo de trabajo para cada fase es siempre el mismo:
+El ciclo de trabajo para cada fase:
 
 ```
 1. Implementas el cambio (índice, reescritura, tabla de resumen…)
-2. npm run db:explain -- --name=faseX-<etiqueta>
-3. npm run benchmark  -- --label=faseX-<etiqueta>
-4. Comparas el plan y las métricas con los de la fase anterior
+2. npm run db:stats -- --reset         # aisla los contadores de esta fase
+3. npm run db:explain -- --name=faseX-cold  (con cache fría primero)
+4. npm run benchmark  -- --label=faseX-cold --requests=50
+5. npm run db:cache-clear -- --mode=warm
+6. npm run benchmark  -- --label=faseX-warm --requests=50
+7. npm run db:stats                    # ve el resumen acumulado
+8. Comparas todos los archivos en benchmarks/ con los de la fase anterior
 ```
 
 ---
@@ -150,9 +197,9 @@ El ciclo de trabajo para cada fase es siempre el mismo:
 Estado inicial: 5 subqueries correlacionadas, ningún índice en las FK.
 
 **Resultados de referencia (`SCALE=0.02`, producto popular):**
-- Plan: 5 Seq Scans independientes; `order_items` lee 1 M filas para encontrar ~3 K (51% del tiempo total)
+- Plan: 5 Seq Scans independientes; `order_items` lee 1 M filas para encontrar ~3 K
 - `reviews` se escanea **dos veces** (una por `AVG`, otra por `COUNT`)
-- Buffers leídos: 12 358 páginas
+- Buffers leídos: 12 358 páginas · Execution Time: 76 ms
 - Benchmark: p50 ≈ **88 ms**, p99 ≈ **170 ms**
 
 Archivo de referencia: `benchmarks/baseline.txt`
@@ -161,28 +208,31 @@ Archivo de referencia: `benchmarks/baseline.txt`
 
 ### Fase 1 — Índices sobre las FK
 
-**Objetivo:** Eliminar los Seq Scans haciendo que el planner pueda localizar directamente las filas de cada tabla secundaria que pertenecen a un `product_id`.
+**Objetivo:** Eliminar los Seq Scans haciendo que el planner localice directamente las filas de cada tabla secundaria que pertenecen a un `product_id`.
 
 **Qué implementar:** índices en las columnas `product_id` de las 4 tablas secundarias.
 
 **Qué observar en el plan:**
 - ¿`Seq Scan` es reemplazado por otro tipo de nodo?
-- ¿Qué pasa con `Rows Removed by Filter`?
-- ¿Cuántos buffers se leen ahora vs. los 12 358 del baseline?
+- ¿Qué pasa con `Rows Removed by Filter` y con `shared_blks_read`?
+- ¿Cuántos buffers se leen ahora vs. los del baseline?
 
 **Qué medir:**
 ```bash
+npm run db:stats -- --reset
 npm run db:explain -- --name=fase1-indexes
-npm run benchmark  -- --label=fase1-indexes
+npm run benchmark  -- --label=fase1 --requests=50
+npm run benchmark  -- --label=fase1-c10 --concurrent=10 --requests=100
+npm run db:stats
 ```
 
 ---
 
 ### Fase 2 — Reescritura de la query
 
-**Objetivo:** Eliminar los 5 subplans correlacionados para que la BD haga una sola pasada por cada tabla en lugar de una por subplan. Bonus: `reviews` se lee una sola vez en lugar de dos.
+**Objetivo:** Eliminar los 5 subplans correlacionados para que la BD haga una sola pasada por cada tabla. Bonus: `reviews` se lee una sola vez en lugar de dos.
 
-**Qué implementar:** reescribe la query en `src/products/products.service.ts` usando una estructura que agregue todos los valores en una pasada.
+**Qué implementar:** reescribe la query en [src/products/products.service.ts](src/products/products.service.ts) usando una estructura que agregue todos los valores en una pasada.
 
 **Qué observar en el plan:**
 - ¿Desaparecen los `SubPlan`?
@@ -191,30 +241,36 @@ npm run benchmark  -- --label=fase1-indexes
 
 **Qué medir:**
 ```bash
+npm run db:stats -- --reset
 npm run db:explain -- --name=fase2-rewrite
-npm run benchmark  -- --label=fase2-rewrite
+npm run benchmark  -- --label=fase2 --requests=50
+npm run benchmark  -- --label=fase2-c10 --concurrent=10 --requests=100
+npm run db:stats
 ```
 
 ---
 
 ### Fase 3 — Pre-cálculo de agregados
 
-**Objetivo:** Llevar la latencia a O(1) — el endpoint sirve datos ya calculados sin ninguna agregación en tiempo real.
+**Objetivo:** Llevar la latencia a O(1) — el endpoint sirve datos pre-calculados sin ninguna agregación en tiempo real.
 
 **Qué implementar:** una tabla de resumen con los agregados pre-calculados y un mecanismo para mantenerla actualizada. El endpoint lee de esa tabla directamente.
 
 **Qué observar en el plan:**
-- ¿Cuántos nodos hay en el plan?
-- ¿Cuántos buffers se leen?
+- ¿Cuántos nodos hay? ¿Cuántos buffers se leen?
+- ¿Qué aparece en `disk_read` del EXPLAIN con cache fría?
 
 **Qué reflexionar:**
-- ¿Cuánto puede desactualizarse la información? ¿Es aceptable para tu caso de uso?
-- ¿Qué pasa con las escrituras? ¿Cuánto trabajo extra añades por cada `INSERT`/`UPDATE`?
+- ¿Cuánto puede desactualizarse la información? ¿Es aceptable para el caso de uso?
+- ¿Qué pasa con las escrituras? ¿Cuánto trabajo extra añades por cada `INSERT`?
 
 **Qué medir:**
 ```bash
+npm run db:stats -- --reset
 npm run db:explain -- --name=fase3-precomputed
-npm run benchmark  -- --label=fase3-precomputed
+npm run benchmark  -- --label=fase3 --requests=50
+npm run benchmark  -- --label=fase3-c10 --concurrent=10 --requests=100
+npm run db:stats
 ```
 
 ---
@@ -242,7 +298,9 @@ db-performance-toolkit/
 │   ├── scripts/
 │   │   ├── seed.ts          ← genera datos con generate_series + distribución sesgada
 │   │   ├── explain.ts       ← EXPLAIN ANALYZE BUFFERS → benchmarks/<name>.txt
-│   │   └── benchmark.ts     ← p50/p95/p99 via HTTP
+│   │   ├── benchmark.ts     ← p50/p95/p99 vía HTTP, secuencial o concurrente
+│   │   ├── stats.ts         ← consulta pg_stat_statements
+│   │   └── cache-clear.ts   ← cold cache (docker restart) / warm cache (pg_prewarm)
 │   ├── app.module.ts
 │   └── main.ts
 └── package.json
@@ -259,5 +317,5 @@ db-performance-toolkit/
 | `DB_USER` | `labuser` | Usuario de la BD |
 | `DB_PASSWORD` | `labpassword` | Contraseña |
 | `DB_NAME` | `lab_db` | Nombre de la BD |
-| `SCALE` | `0.02` | Factor de escala del seed (ver tabla arriba) |
+| `SCALE` | `0.50` | Factor de escala del seed (ver tabla arriba) |
 | `APP_PORT` | `3000` | Puerto de la app NestJS |
