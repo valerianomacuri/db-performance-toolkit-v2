@@ -73,6 +73,7 @@ WHERE p.id = $1
 | `npm run db:stats -- --reset` | Resetea contadores de stats; úsalo antes de empezar una fase para aislar su impacto |
 | `npm run db:cache-clear` | Cache fría: reinicia el contenedor y vacía `shared_buffers` |
 | `npm run db:cache-clear -- --mode=warm` | Cache caliente: pre-carga todas las tablas en `shared_buffers` con `pg_prewarm` |
+| `npm run db:backfill-summary` | Rellena `product_summary` por lotes de 10 000 productos con progreso en consola |
 
 Los archivos JSON del explain y los markdown del benchmark se acumulan en `benchmarks/` — no se sobreescriben si usas etiquetas distintas.
 
@@ -250,24 +251,47 @@ npm run db:stats
 
 ---
 
-### Fase 3 — Pre-cálculo de agregados
+### Fase 3 — Pre-cálculo de agregados *(implementada)*
 
 **Objetivo:** Llevar la latencia a O(1) — el endpoint sirve datos pre-calculados sin ninguna agregación en tiempo real.
 
-**Qué implementar:** una tabla de resumen con los agregados pre-calculados y un mecanismo para mantenerla actualizada. El endpoint lee de esa tabla directamente.
+**Qué se implementó:**
+- Migración `1700000000002-CreateProductSummary.ts` que crea la tabla `product_summary` (vacía)
+- Script `db:backfill-summary` que la rellena por lotes de 10 000 productos usando los índices de Fase 1 para hacer range scans en lugar de full table scans (50 iteraciones para `SCALE=0.50`)
+- El endpoint ahora ejecuta un join PK→PK de dos tablas en lugar de agregar 45 M filas
+
+**Query actual (`products.service.ts`):**
+```sql
+SELECT p.id, p.name, p.price,
+  COALESCE(ps.stock,           0) AS stock,
+  COALESCE(ps.total_sales,     0) AS total_sales,
+  ps.average_rating                AS average_rating,
+  COALESCE(ps.total_reviews,   0) AS total_reviews,
+  COALESCE(ps.total_favorites, 0) AS total_favorites
+FROM products p
+LEFT JOIN product_summary ps ON ps.product_id = p.id
+WHERE p.id = $1
+```
+
+**Setup de Fase 3:**
+```bash
+npm run migration:run          # crea product_summary (vacía)
+npm run db:backfill-summary    # rellena 500 K filas en 50 lotes (~1–3 min)
+```
 
 **Qué observar en el plan:**
-- ¿Cuántos nodos hay? ¿Cuántos buffers se leen?
-- ¿Qué aparece en `disk_read` del EXPLAIN con cache fría?
+- Solo 2 nodos Index Scan (uno en `products` PK, otro en `product_summary` PK)
+- `shared_blks_read` cae a ~2–4 vs ~44 de Fase 2
+- Con cache fría: sigue siendo < 5 ms porque el plan casi no accede a disco
 
-**Qué reflexionar:**
-- ¿Cuánto puede desactualizarse la información? ¿Es aceptable para el caso de uso?
-- ¿Qué pasa con las escrituras? ¿Cuánto trabajo extra añades por cada `INSERT`?
+**Trade-off a reflexionar:**
+- La tabla es un snapshot: escrituras en `stocks`, `order_items`, `reviews` o `favorites` no actualizan `product_summary` automáticamente
+- Correcto para cargas read-heavy donde la ligera desactualización es aceptable
 
 **Qué medir:**
 ```bash
 npm run db:stats -- --reset
-npm run db:explain -- --name=fase3-precomputed
+npm run db:explain -- --phase=3 --name=fase3-summary
 npm run benchmark  -- --label=fase3 --requests=50
 npm run benchmark  -- --label=fase3-c10 --concurrent=10 --requests=100
 npm run db:stats
@@ -291,17 +315,20 @@ db-performance-toolkit/
 │   ├── database/
 │   │   ├── database.module.ts
 │   │   └── migrations/
-│   │       └── 1700000000000-CreateSchema.ts   ← schema sin índices FK
+│   │       ├── 1700000000000-CreateSchema.ts        ← schema sin índices FK
+│   │       ├── 1700000000001-AddProductIdIndexes.ts ← Fase 1: 4 índices en product_id
+│   │       └── 1700000000002-CreateProductSummary.ts ← Fase 3: tabla product_summary
 │   ├── products/
 │   │   ├── products.controller.ts
 │   │   ├── products.module.ts
-│   │   └── products.service.ts  ← aquí vive la query baseline
+│   │   └── products.service.ts  ← query activa (Fase 3: join con product_summary)
 │   ├── scripts/
-│   │   ├── seed.ts          ← genera datos con generate_series + distribución sesgada
-│   │   ├── explain.ts       ← EXPLAIN ANALYZE FORMAT JSON → benchmarks/<name>.json
-│   │   ├── benchmark.ts     ← p50/p95/p99 vía HTTP, secuencial o concurrente → benchmarks/<label>.md
-│   │   ├── stats.ts         ← consulta pg_stat_statements
-│   │   └── cache-clear.ts   ← cold cache (docker restart) / warm cache (pg_prewarm)
+│   │   ├── seed.ts              ← genera datos con generate_series + distribución sesgada
+│   │   ├── backfill-summary.ts  ← rellena product_summary por lotes de 10 000
+│   │   ├── explain.ts           ← EXPLAIN ANALYZE FORMAT JSON → benchmarks/<name>.json (soporta --phase=3)
+│   │   ├── benchmark.ts         ← p50/p95/p99 vía HTTP, secuencial o concurrente → benchmarks/<label>.md
+│   │   ├── stats.ts             ← consulta pg_stat_statements
+│   │   └── cache-clear.ts       ← cold cache (docker restart) / warm cache (pg_prewarm)
 │   ├── app.module.ts
 │   └── main.ts
 └── package.json

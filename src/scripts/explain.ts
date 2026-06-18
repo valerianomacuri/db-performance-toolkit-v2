@@ -16,7 +16,10 @@ const TOP_1_PCT = Math.max(1, Math.floor(PRODUCTS * 0.01));
 // Pick a popular product_id (within the top 1% pool, which has the most data)
 const productId = 1 + Math.floor(Math.random() * TOP_1_PCT);
 
-const EXPLAIN_QUERY = `
+const phaseArg = process.argv.find((a) => a.startsWith("--phase="));
+const phase = phaseArg ? parseInt(phaseArg.split("=")[1], 10) : 1;
+
+const EXPLAIN_QUERY_BASELINE = `
 EXPLAIN (ANALYZE, FORMAT JSON, VERBOSE, BUFFERS)
 SELECT
   p.id,
@@ -30,6 +33,24 @@ SELECT
 FROM products p
 WHERE p.id = $1
 `;
+
+const EXPLAIN_QUERY_PHASE3 = `
+EXPLAIN (ANALYZE, FORMAT JSON, VERBOSE, BUFFERS)
+SELECT
+  p.id,
+  p.name,
+  p.price,
+  COALESCE(ps.stock,           0) AS stock,
+  COALESCE(ps.total_sales,     0) AS total_sales,
+  ps.average_rating                AS average_rating,
+  COALESCE(ps.total_reviews,   0) AS total_reviews,
+  COALESCE(ps.total_favorites, 0) AS total_favorites
+FROM products p
+LEFT JOIN product_summary ps ON ps.product_id = p.id
+WHERE p.id = $1
+`;
+
+const EXPLAIN_QUERY = phase === 3 ? EXPLAIN_QUERY_PHASE3 : EXPLAIN_QUERY_BASELINE;
 
 const client = new Client({
   host: process.env.DB_HOST || "localhost",

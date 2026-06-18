@@ -12,6 +12,7 @@
     "db:explain": "ts-node -r tsconfig-paths/register src/scripts/explain.ts",
     "db:stats": "ts-node -r tsconfig-paths/register src/scripts/stats.ts",
     "db:cache-clear": "ts-node -r tsconfig-paths/register src/scripts/cache-clear.ts",
+    "db:backfill-summary": "ts-node -r tsconfig-paths/register src/scripts/backfill-summary.ts",
     "benchmark": "ts-node -r tsconfig-paths/register src/scripts/benchmark.ts"
   },
   "dependencies": {

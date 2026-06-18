@@ -19,7 +19,7 @@ const DB_CONFIG = {
   database: process.env.DB_NAME     || "lab_db",
 };
 
-const TABLES = ["products", "stocks", "order_items", "reviews", "favorites"];
+const TABLES = ["products", "stocks", "order_items", "reviews", "favorites", "product_summary"];
 
 async function waitForPostgres(timeoutMs = 60_000): Promise<void> {
   const deadline = Date.now() + timeoutMs;
